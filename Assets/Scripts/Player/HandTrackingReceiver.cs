@@ -37,10 +37,12 @@ public class HandTrackingReceiver : MonoBehaviour
     private void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         targetPosition = rb.position;
 
-        // Mengambil Sensitivity dari Settings
+        // Mengambil Sensitivity dari Settings sebagai kecepatan maksimal paddle
         smoothSpeed = GameSettings.sensitivity;
 
         Debug.Log("Sensitivity Webcam: " + smoothSpeed);
@@ -142,10 +144,12 @@ public class HandTrackingReceiver : MonoBehaviour
         if (rb == null)
             return;
 
-        Vector2 nextPosition = Vector2.Lerp(
+        float maxPaddleSpeed = Mathf.Max(8f, smoothSpeed);
+
+        Vector2 nextPosition = Vector2.MoveTowards(
             rb.position,
             targetPosition,
-            smoothSpeed * Time.fixedDeltaTime
+            maxPaddleSpeed * Time.fixedDeltaTime
         );
 
         nextPosition.x = Mathf.Clamp(

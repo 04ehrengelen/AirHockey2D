@@ -10,8 +10,19 @@ public class PaddleBoundary : MonoBehaviour
     public float minY = -2f;
     public float maxY = 2f;
 
+    private Rigidbody2D rb;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody2D>();
+    }
+
     private void LateUpdate()
     {
+        // Jika memakai Rigidbody2D, boundary ditangani di FixedUpdate via MovePosition
+        if (rb != null)
+            return;
+
         Vector3 position = transform.position;
 
         position.x = Mathf.Clamp(

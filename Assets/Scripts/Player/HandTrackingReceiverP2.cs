@@ -38,6 +38,8 @@ public class HandTrackingReceiverP2 : MonoBehaviour
     private void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         targetPosition = rb.position;
 
@@ -139,10 +141,12 @@ public class HandTrackingReceiverP2 : MonoBehaviour
         if (rb == null)
             return;
 
-        Vector2 nextPosition = Vector2.Lerp(
+        float maxPaddleSpeed = Mathf.Max(8f, smoothSpeed);
+
+        Vector2 nextPosition = Vector2.MoveTowards(
             rb.position,
             targetPosition,
-            smoothSpeed * Time.fixedDeltaTime
+            maxPaddleSpeed * Time.fixedDeltaTime
         );
 
         nextPosition.x = Mathf.Clamp(nextPosition.x, minX, maxX);

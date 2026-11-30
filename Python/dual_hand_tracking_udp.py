@@ -24,16 +24,32 @@ udp_socket = socket.socket(
 mp_hands = mp.solutions.hands
 mp_drawing = mp.solutions.drawing_utils
 
-camera = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+camera = cv2.VideoCapture(1, cv2.CAP_DSHOW)
 
-camera.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-camera.set(cv2.CAP_PROP_FPS, 30)
+camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+camera.set(cv2.CAP_PROP_FPS, 60)
 camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
 if not camera.isOpened():
     print("Webcam tidak dapat dibuka!")
     exit()
+
+WINDOW_NAME = "Air Hockey - Dual Hand UDP"
+cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
+cv2.resizeWindow(WINDOW_NAME, 960, 540)
+
+# Margin aktif agar tangan tidak perlu sampai ujung frame kamera
+Y_MIN, Y_MAX = 0.10, 0.90
+P1_X_MIN, P1_X_MAX = 0.05, 0.45
+P2_X_MIN, P2_X_MAX = 0.55, 0.95
+
+
+def normalize_range(value, min_val, max_val):
+    if max_val <= min_val:
+        return 0.5
+    return max(0.0, min(1.0, (value - min_val) / (max_val - min_val)))
+
 
 print("Dual Hand Tracking UDP aktif.")
 print("Player 1: UDP 5052")
@@ -68,49 +84,46 @@ try:
 
             results = hands.process(rgb_frame)
 
-            detected_hands = []
+            p1_sent = False
+            p2_sent = False
+            detected_count = 0
 
             if results.multi_hand_landmarks:
 
                 for hand_landmarks in results.multi_hand_landmarks:
 
-                    wrist = hand_landmarks.landmark[0]
+                    # Landmark 9 (middle finger MCP / telapak tengah) lebih stabil dari pergelangan tangan
+                    palm = hand_landmarks.landmark[9]
 
-                    detected_hands.append({
-                        "landmarks": hand_landmarks,
-                        "x": wrist.x,
-                        "y": wrist.y
-                    })
+                    raw_x = max(0.0, min(1.0, palm.x))
+                    raw_y = max(0.0, min(1.0, palm.y))
 
-                # Urutkan berdasarkan posisi horizontal
-                detected_hands.sort(
-                    key=lambda hand: hand["x"]
-                )
+                    pixel_x = int(raw_x * width)
+                    pixel_y = int(raw_y * height)
 
-                for index, hand in enumerate(detected_hands):
-
-                    x = max(0.0, min(1.0, hand["x"]))
-                    y = max(0.0, min(1.0, hand["y"]))
-
-                    landmarks = hand["landmarks"]
-
-                    pixel_x = int(x * width)
-                    pixel_y = int(y * height)
-
-                    if index == 0:
-
+                    # Zona kiri (x < 0.5) = Player 1, zona kanan (x >= 0.5) = Player 2
+                    if raw_x < 0.5:
+                        if p1_sent:
+                            continue
+                        p1_sent = True
+                        norm_x = normalize_range(raw_x, P1_X_MIN, P1_X_MAX)
                         player_name = "PLAYER 1"
                         port = PLAYER1_PORT
                         color = (255, 100, 0)
-
                     else:
-
+                        if p2_sent:
+                            continue
+                        p2_sent = True
+                        norm_x = normalize_range(raw_x, P2_X_MIN, P2_X_MAX)
                         player_name = "PLAYER 2"
                         port = PLAYER2_PORT
                         color = (0, 80, 255)
 
+                    norm_y = normalize_range(raw_y, Y_MIN, Y_MAX)
+                    detected_count += 1
+
                     # Format pesan: x,y
-                    message = f"{x:.5f},{y:.5f}"
+                    message = f"{norm_x:.5f},{norm_y:.5f}"
 
                     udp_socket.sendto(
                         message.encode("utf-8"),
@@ -119,7 +132,7 @@ try:
 
                     mp_drawing.draw_landmarks(
                         frame,
-                        landmarks,
+                        hand_landmarks,
                         mp_hands.HAND_CONNECTIONS
                     )
 
@@ -141,10 +154,13 @@ try:
                         2
                     )
 
+            # Garis pemisah zona Player 1 (kiri) dan Player 2 (kanan)
+            cv2.line(frame, (width // 2, 0), (width // 2, height), (200, 200, 200), 2)
+
             # Status kamera
             cv2.putText(
                 frame,
-                f"Hands Detected: {len(detected_hands)}/2",
+                f"Hands Detected: {detected_count}/2",
                 (20, 40),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.8,
@@ -152,19 +168,8 @@ try:
                 2
             )
 
-            cv2.namedWindow(
-                "Air Hockey - Dual Hand UDP",
-                cv2.WINDOW_NORMAL
-            )
-
-            cv2.resizeWindow(
-                "Air Hockey - Dual Hand UDP",
-                1280,
-                720
-            )
-
             cv2.imshow(
-                "Air Hockey - Dual Hand UDP",
+                WINDOW_NAME,
                 frame
             )
 
