@@ -36,33 +36,77 @@ public class SettingsController : MonoBehaviour
         {
             difficultyDropdown.value = GameSettings.difficulty;
             SetDifficulty(GameSettings.difficulty);
+            difficultyDropdown.onValueChanged.AddListener(SetDifficulty);
         }
+    }
+
+    private GameObject menuCard;
+    private GameObject menuSubtitle;
+
+    public bool IsSettingsOpen()
+    {
+        return settingsPanel != null && settingsPanel.activeSelf;
     }
 
     public void OpenSettings()
     {
-    settingsPanel.SetActive(true);
+        if (settingsPanel != null)
+            settingsPanel.SetActive(true);
 
-    titleText.SetActive(false);
-    playButton.SetActive(false);
-    settingsButton.SetActive(false);
-    quitButton.SetActive(false);
+        CacheDecorElements();
 
-    playerVsAIButton.SetActive(false);
-    playerVsPlayerButton.SetActive(false);
+        if (titleText != null) titleText.SetActive(false);
+        if (menuSubtitle != null) menuSubtitle.SetActive(false);
+        if (menuCard != null) menuCard.SetActive(false);
+        if (playButton != null) playButton.SetActive(false);
+        if (settingsButton != null) settingsButton.SetActive(false);
+        if (quitButton != null) quitButton.SetActive(false);
+        if (playerVsAIButton != null) playerVsAIButton.SetActive(false);
+        if (playerVsPlayerButton != null) playerVsPlayerButton.SetActive(false);
     }
 
     public void CloseSettings()
     {
-    settingsPanel.SetActive(false);
+        if (settingsPanel != null)
+            settingsPanel.SetActive(false);
 
-    titleText.SetActive(true);
-    playButton.SetActive(true);
-    settingsButton.SetActive(true);
-    quitButton.SetActive(true);
+        CacheDecorElements();
 
-    playerVsAIButton.SetActive(true);
-    playerVsPlayerButton.SetActive(true);
+        if (titleText != null) titleText.SetActive(true);
+        if (menuSubtitle != null) menuSubtitle.SetActive(true);
+        if (menuCard != null) menuCard.SetActive(true);
+
+        MainMenuController menuController = GetComponent<MainMenuController>();
+        if (menuController != null)
+        {
+            menuController.HideGameModes();
+        }
+        else
+        {
+            if (playButton != null) playButton.SetActive(true);
+            if (settingsButton != null) settingsButton.SetActive(true);
+            if (quitButton != null) quitButton.SetActive(true);
+            if (playerVsAIButton != null) playerVsAIButton.SetActive(false);
+            if (playerVsPlayerButton != null) playerVsPlayerButton.SetActive(false);
+        }
+    }
+
+    private void CacheDecorElements()
+    {
+        if (titleText == null || titleText.transform.parent == null)
+            return;
+
+        Transform canvasTransform = titleText.transform.parent;
+        if (menuCard == null)
+        {
+            Transform found = canvasTransform.Find("MenuBackdropCard");
+            if (found != null) menuCard = found.gameObject;
+        }
+        if (menuSubtitle == null)
+        {
+            Transform found = canvasTransform.Find("MenuSubtitle");
+            if (found != null) menuSubtitle = found.gameObject;
+        }
     }
 
     public void SetSensitivity(float value)

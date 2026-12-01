@@ -12,25 +12,67 @@ public class MainMenuController : MonoBehaviour
     public GameObject playerVsPlayerButton;
 
     private bool isModeMenuOpen = false;
+    private GameObject playButton;
+    private GameObject settingsButton;
+    private GameObject quitButton;
+    private GameObject modeBackButton;
+    private SettingsController settingsController;
 
     private void Start()
     {
+        settingsController = GetComponent<SettingsController>();
+        if (settingsController != null)
+        {
+            playButton = settingsController.playButton;
+            settingsButton = settingsController.settingsButton;
+            quitButton = settingsController.quitButton;
+        }
+
+        MainMenuVisualController visual = GetComponent<MainMenuVisualController>();
+        if (visual == null)
+            visual = gameObject.AddComponent<MainMenuVisualController>();
+
+        modeBackButton = visual.SetupMenu(this, settingsController);
+
         // Sembunyikan pilihan mode saat Main Menu dibuka
         HideGameModes();
     }
 
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.Escape))
+        {
+            if (settingsController != null && settingsController.IsSettingsOpen())
+                settingsController.CloseSettings();
+            else if (isModeMenuOpen)
+                HideGameModes();
+        }
+    }
+
     public void ToggleGameModes()
     {
-        isModeMenuOpen = !isModeMenuOpen;
+        if (isModeMenuOpen)
+            HideGameModes();
+        else
+            ShowGameModes();
+    }
 
-        playerVsAIButton.SetActive(isModeMenuOpen);
-        playerVsPlayerButton.SetActive(isModeMenuOpen);
+    public void ShowGameModes()
+    {
+        isModeMenuOpen = true;
 
-        Debug.Log(
-            isModeMenuOpen
-            ? "Pilihan Game Mode dibuka."
-            : "Pilihan Game Mode ditutup."
-        );
+        SetMainButtonsActive(false);
+
+        if (playerVsAIButton != null)
+            playerVsAIButton.SetActive(true);
+
+        if (playerVsPlayerButton != null)
+            playerVsPlayerButton.SetActive(true);
+
+        if (modeBackButton != null)
+            modeBackButton.SetActive(true);
+
+        Debug.Log("Pilihan Game Mode dibuka.");
     }
 
     public void HideGameModes()
@@ -42,6 +84,23 @@ public class MainMenuController : MonoBehaviour
 
         if (playerVsPlayerButton != null)
             playerVsPlayerButton.SetActive(false);
+
+        if (modeBackButton != null)
+            modeBackButton.SetActive(false);
+
+        SetMainButtonsActive(true);
+    }
+
+    private void SetMainButtonsActive(bool active)
+    {
+        if (playButton != null)
+            playButton.SetActive(active);
+
+        if (settingsButton != null)
+            settingsButton.SetActive(active);
+
+        if (quitButton != null)
+            quitButton.SetActive(active);
     }
 
     public void PlayAsAI()

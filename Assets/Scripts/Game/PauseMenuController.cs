@@ -8,13 +8,13 @@ using TMPro;
 public class PauseMenuController : MonoBehaviour
 {
     private static readonly Color BackdropColor = new Color(0f, 0f, 0f, 0.72f);
-    private static readonly Color CardColor = new Color(0.02f, 0.11f, 0.27f, 0.96f);
-    private static readonly Color BorderAccent = new Color(0f, 0.85f, 0.95f, 0.55f);
-    private static readonly Color PrimaryButtonColor = new Color(0f, 0.85f, 0.92f, 1f);
-    private static readonly Color SecondaryButtonColor = new Color(0.95f, 0.97f, 1f, 1f);
-    private static readonly Color SegmentInactiveColor = new Color(0.08f, 0.20f, 0.42f, 1f);
-    private static readonly Color DarkTextColor = new Color(0.02f, 0.08f, 0.20f, 1f);
-    private static readonly Color LightTextColor = new Color(0.95f, 0.97f, 1f, 1f);
+    private static readonly Color CardColor = new Color(0.031f, 0.125f, 0.310f, 0.96f);
+    private static readonly Color BorderAccent = new Color(0f, 0.898f, 1f, 0.55f);
+    private static readonly Color PrimaryButtonColor = new Color(1f, 0.722f, 0f, 1f);
+    private static readonly Color SecondaryButtonColor = new Color(0.973f, 0.980f, 0.988f, 1f);
+    private static readonly Color SegmentInactiveColor = new Color(0.08f, 0.22f, 0.46f, 1f);
+    private static readonly Color DarkTextColor = new Color(0.024f, 0.102f, 0.251f, 1f);
+    private static readonly Color LightTextColor = new Color(0.973f, 0.980f, 0.988f, 1f);
     private static readonly Color MutedTextColor = new Color(0.75f, 0.85f, 0.96f, 1f);
 
     private GameManager gameManager;
@@ -453,6 +453,8 @@ public class PauseMenuController : MonoBehaviour
             FontStyles.Bold,
             textColor
         );
+
+        btnObj.AddComponent<UIButtonBounce>();
 
         return btnObj;
     }

@@ -36,7 +36,32 @@ public class GameManager : MonoBehaviour
             gameOverPanel.SetActive(false);
 
         if (gameStatusText != null)
+        {
             gameStatusText.text = "AIR HOCKEY";
+            gameStatusText.color = new Color(0.973f, 0.980f, 0.988f, 1f);
+            gameStatusText.fontStyle = FontStyles.Bold;
+        }
+
+        if (playerScoreText != null)
+        {
+            playerScoreText.color = new Color(0.220f, 0.910f, 1f, 1f);
+            playerScoreText.fontStyle = FontStyles.Bold;
+        }
+
+        if (aiScoreText != null)
+        {
+            aiScoreText.color = new Color(1f, 0.420f, 0.341f, 1f);
+            aiScoreText.fontStyle = FontStyles.Bold;
+        }
+
+        if (gameOverPanel != null)
+        {
+            foreach (var btn in gameOverPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true))
+            {
+                if (btn.GetComponent<UIButtonBounce>() == null)
+                    btn.gameObject.AddComponent<UIButtonBounce>();
+            }
+        }
 
         Transform canvasTransform = gameOverPanel != null
             ? gameOverPanel.transform.parent
