@@ -45,6 +45,9 @@ public class GameJuiceController : MonoBehaviour
     private readonly System.Collections.Generic.List<UnityEngine.UI.Image> p1GoalPips = new System.Collections.Generic.List<UnityEngine.UI.Image>();
     private readonly System.Collections.Generic.List<UnityEngine.UI.Image> p2GoalPips = new System.Collections.Generic.List<UnityEngine.UI.Image>();
     private GameObject sidePanelsRoot;
+    private RectTransform leftSidePanelRect;
+    private RectTransform rightSidePanelRect;
+    private float lastCanvasWidth = -1f;
 
     private static Texture2D cachedCircleTex;
 
@@ -91,11 +94,45 @@ public class GameJuiceController : MonoBehaviour
 
     private void Update()
     {
-        if (sidePanelsRoot != null && mainCamera != null)
+        UpdateSidePanelLayout();
+    }
+
+    private void UpdateSidePanelLayout()
+    {
+        if (sidePanelsRoot == null || canvasTransform == null)
+            return;
+
+        float canvasWidth = ((RectTransform)canvasTransform).rect.width;
+        if (canvasWidth <= 1f || Mathf.Approximately(canvasWidth, lastCanvasWidth))
+            return;
+
+        lastCanvasWidth = canvasWidth;
+        float halfCanvas = canvasWidth * 0.5f;
+        float halfRink = mainCamera != null
+            ? (4.58f / (mainCamera.orthographicSize * 2f)) * 720f
+            : 485f;
+
+        float gapWidth = halfCanvas - halfRink;
+        if (gapWidth < 68f)
         {
-            bool showSides = mainCamera.aspect >= 1.48f;
-            if (sidePanelsRoot.activeSelf != showSides)
-                sidePanelsRoot.SetActive(showSides);
+            sidePanelsRoot.SetActive(false);
+            return;
+        }
+
+        sidePanelsRoot.SetActive(true);
+        float panelWidth = Mathf.Clamp(gapWidth - 24f, 48f, 84f);
+        float centerX = halfRink + gapWidth * 0.5f;
+
+        if (leftSidePanelRect != null)
+        {
+            leftSidePanelRect.anchoredPosition = new Vector2(-centerX, -14f);
+            leftSidePanelRect.sizeDelta = new Vector2(panelWidth, 456f);
+        }
+
+        if (rightSidePanelRect != null)
+        {
+            rightSidePanelRect.anchoredPosition = new Vector2(centerX, -14f);
+            rightSidePanelRect.sizeDelta = new Vector2(panelWidth, 456f);
         }
     }
 
@@ -336,14 +373,14 @@ public class GameJuiceController : MonoBehaviour
         int totalGoals = Mathf.Max(1, gameManager != null ? gameManager.winningScore : 5);
         string rightTag = GameSettings.gameMode == GameMode.PlayerVsAI ? "AI" : "P2";
 
-        CreateSidePanel(sidePanelsRoot.transform, "LeftSidePanel", -558f, true, "P1", P1Cyan, totalGoals, p1GoalPips);
-        CreateSidePanel(sidePanelsRoot.transform, "RightSidePanel", 558f, false, rightTag, P2Coral, totalGoals, p2GoalPips);
+        leftSidePanelRect = CreateSidePanel(sidePanelsRoot.transform, "LeftSidePanel", -526f, true, "P1", P1Cyan, totalGoals, p1GoalPips);
+        rightSidePanelRect = CreateSidePanel(sidePanelsRoot.transform, "RightSidePanel", 526f, false, rightTag, P2Coral, totalGoals, p2GoalPips);
 
-        if (mainCamera != null)
-            sidePanelsRoot.SetActive(mainCamera.aspect >= 1.48f);
+        lastCanvasWidth = -1f;
+        UpdateSidePanelLayout();
     }
 
-    private void CreateSidePanel(
+    private RectTransform CreateSidePanel(
         Transform parent,
         string name,
         float xPos,
@@ -358,7 +395,7 @@ public class GameJuiceController : MonoBehaviour
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = new Vector2(xPos, -14f);
-        rect.sizeDelta = new Vector2(92f, 456f);
+        rect.sizeDelta = new Vector2(76f, 456f);
 
         var bg = panel.AddComponent<UnityEngine.UI.Image>();
         bg.sprite = uiSprite;
@@ -382,8 +419,8 @@ public class GameJuiceController : MonoBehaviour
         edgeImg.color = teamColor;
         edgeImg.raycastTarget = false;
 
-        CreateBannerText(panel.transform, "TeamTag", new Vector2(0f, 186f), new Vector2(76f, 34f), 22f, teamColor).text = teamTag;
-        CreateBannerText(panel.transform, "GoalsTag", new Vector2(0f, -190f), new Vector2(76f, 24f), 13f, new Color(0.65f, 0.78f, 0.92f, 1f)).text = "GOALS";
+        CreateBannerText(panel.transform, "TeamTag", new Vector2(0f, 186f), new Vector2(68f, 34f), 20f, teamColor).text = teamTag;
+        CreateBannerText(panel.transform, "GoalsTag", new Vector2(0f, -190f), new Vector2(68f, 24f), 12f, new Color(0.65f, 0.78f, 0.92f, 1f)).text = "GOALS";
 
         pipList.Clear();
         float topY = 120f;
@@ -413,6 +450,8 @@ public class GameJuiceController : MonoBehaviour
 
             pipList.Add(pipImg);
         }
+
+        return rect;
     }
 
     private void CreateBadge(Transform parent, string name, Vector2 anchoredPos, Vector2 size, Color borderColor)
