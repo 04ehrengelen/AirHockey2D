@@ -43,11 +43,16 @@ public class HandTrackingReceiver : MonoBehaviour
         targetPosition = rb.position;
 
         // Mengambil Sensitivity dari Settings sebagai kecepatan maksimal paddle
-        smoothSpeed = GameSettings.sensitivity;
+        RefreshSensitivity();
 
         Debug.Log("Sensitivity Webcam: " + smoothSpeed);
 
         StartUDP();
+    }
+
+    public void RefreshSensitivity()
+    {
+        smoothSpeed = GameSettings.sensitivity;
     }
 
     private void StartUDP()

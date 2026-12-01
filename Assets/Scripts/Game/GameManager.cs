@@ -37,6 +37,18 @@ public class GameManager : MonoBehaviour
 
         if (gameStatusText != null)
             gameStatusText.text = "AIR HOCKEY";
+
+        Transform canvasTransform = gameOverPanel != null
+            ? gameOverPanel.transform.parent
+            : (gameStatusText != null ? gameStatusText.canvas.transform : null);
+
+        TMP_FontAsset uiFont = gameStatusText != null ? gameStatusText.font : null;
+
+        PauseMenuController pauseController = GetComponent<PauseMenuController>();
+        if (pauseController == null)
+            pauseController = gameObject.AddComponent<PauseMenuController>();
+
+        pauseController.Initialize(this, canvasTransform, uiFont);
     }
 
     private void UpdateModeUI()

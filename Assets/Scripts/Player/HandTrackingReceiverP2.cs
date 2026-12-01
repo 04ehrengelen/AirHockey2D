@@ -43,9 +43,14 @@ public class HandTrackingReceiverP2 : MonoBehaviour
 
         targetPosition = rb.position;
 
-        smoothSpeed = GameSettings.sensitivity;
+        RefreshSensitivity();
 
         StartUDP();
+    }
+
+    public void RefreshSensitivity()
+    {
+        smoothSpeed = GameSettings.sensitivity;
     }
 
     private void StartUDP()
