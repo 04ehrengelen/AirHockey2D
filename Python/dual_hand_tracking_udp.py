@@ -24,14 +24,25 @@ udp_socket = socket.socket(
 mp_hands = mp.solutions.hands
 mp_drawing = mp.solutions.drawing_utils
 
-camera = cv2.VideoCapture(1, cv2.CAP_DSHOW)
+def open_camera():
+    for idx in (1, 0):
+        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+        if cap.isOpened():
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+            cap.set(cv2.CAP_PROP_FPS, 60)
+            cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+            success, _ = cap.read()
+            if success:
+                print(f"Webcam aktif pada indeks {idx}.")
+                return cap
+            cap.release()
+    return None
 
-camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-camera.set(cv2.CAP_PROP_FPS, 60)
-camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
-if not camera.isOpened():
+camera = open_camera()
+
+if camera is None:
     print("Webcam tidak dapat dibuka!")
     exit()
 

@@ -141,3 +141,7 @@ crashlytics-build.properties
 .venv/
 venv/
 __pycache__/
+
+# PyInstaller hand tracker build (exceeds GitHub 100MB file limit)
+/Assets/StreamingAssets/HandTracker/
+/Assets/StreamingAssets/HandTracker.meta
