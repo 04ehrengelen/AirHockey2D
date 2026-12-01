@@ -24,6 +24,8 @@ public class GameManager : MonoBehaviour
     public TMP_Text winnerText;
 
     private bool gameFinished = false;
+    private ArcadeSfxManager sfxManager;
+    private GameJuiceController juiceController;
 
     private void Start()
     {
@@ -69,6 +71,16 @@ public class GameManager : MonoBehaviour
 
         TMP_FontAsset uiFont = gameStatusText != null ? gameStatusText.font : null;
 
+        sfxManager = GetComponent<ArcadeSfxManager>();
+        if (sfxManager == null)
+            sfxManager = gameObject.AddComponent<ArcadeSfxManager>();
+
+        juiceController = GetComponent<GameJuiceController>();
+        if (juiceController == null)
+            juiceController = gameObject.AddComponent<GameJuiceController>();
+        juiceController.Initialize(this, canvasTransform, uiFont);
+        juiceController.UpdateGoalPips(playerScore, aiScore);
+
         PauseMenuController pauseController = GetComponent<PauseMenuController>();
         if (pauseController == null)
             pauseController = gameObject.AddComponent<PauseMenuController>();
@@ -96,24 +108,34 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void AddPlayerScore()
+    public void HandleGoal(bool isPlayer1Scorer, Vector3 goalWorldPosition)
     {
         if (gameFinished) return;
 
-        playerScore++;
+        if (isPlayer1Scorer)
+            playerScore++;
+        else
+            aiScore++;
 
         UpdateScoreUI();
+
+        if (juiceController != null)
+            juiceController.PlayGoalCelebration(isPlayer1Scorer, goalWorldPosition, winningScore);
+
+        if (sfxManager != null)
+            sfxManager.PlayGoal(isPlayer1Scorer);
+
         CheckWinner();
+    }
+
+    public void AddPlayerScore()
+    {
+        HandleGoal(true, Vector3.zero);
     }
 
     public void AddAIScore()
     {
-        if (gameFinished) return;
-
-        aiScore++;
-
-        UpdateScoreUI();
-        CheckWinner();
+        HandleGoal(false, Vector3.zero);
     }
 
     private void UpdateScoreUI()
@@ -123,24 +145,27 @@ public class GameManager : MonoBehaviour
 
         if (aiScoreText != null)
             aiScoreText.text = aiScore.ToString();
+
+        if (juiceController != null)
+            juiceController.UpdateGoalPips(playerScore, aiScore);
     }
 
     private void CheckWinner()
     {
         if (playerScore >= winningScore)
         {
-            FinishGame("PLAYER 1 WINS!");
+            FinishGame("PLAYER 1 WINS!", true);
         }
         else if (aiScore >= winningScore)
         {
             if (GameSettings.gameMode == GameMode.PlayerVsAI)
-                FinishGame("AI WINS!");
+                FinishGame("AI WINS!", false);
             else
-                FinishGame("PLAYER 2 WINS!");
+                FinishGame("PLAYER 2 WINS!", false);
         }
     }
 
-    private void FinishGame(string message)
+    private void FinishGame(string message, bool player1Won)
     {
         gameFinished = true;
 
@@ -152,6 +177,12 @@ public class GameManager : MonoBehaviour
 
         if (gameOverPanel != null)
             gameOverPanel.SetActive(true);
+
+        if (juiceController != null)
+            juiceController.PlayVictoryCelebration(player1Won, playerScore, aiScore);
+
+        if (sfxManager != null)
+            sfxManager.PlayVictory();
 
         Debug.Log(message);
     }

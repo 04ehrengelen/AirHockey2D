@@ -38,18 +38,12 @@ public class GoalTrigger : MonoBehaviour
             return;
         }
 
-        // Gawang kiri: AI mendapatkan poin
-        if (goalType == GoalType.PlayerGoal)
-        {
-            gameManager.AddAIScore();
-            Debug.Log("GOAL! AI mendapatkan poin.");
-        }
-        // Gawang kanan: Player mendapatkan poin
-        else
-        {
-            gameManager.AddPlayerScore();
-            Debug.Log("GOAL! Player mendapatkan poin.");
-        }
+        if (puck.IsResetting())
+            return;
+
+        // Gawang kiri (PlayerGoal): AI/P2 mendapat poin. Gawang kanan (AIGoal): Player 1 mendapat poin.
+        bool isPlayer1Scorer = goalType == GoalType.AIGoal;
+        gameManager.HandleGoal(isPlayer1Scorer, other.transform.position);
 
         // Jika pertandingan selesai, hentikan puck
         if (gameManager.IsGameFinished())
@@ -58,8 +52,8 @@ public class GoalTrigger : MonoBehaviour
         }
         else
         {
-            // Jika belum selesai, spawn dan luncurkan kembali
-            puck.ResetAndLaunch();
+            // Beri jeda selebrasi gol sebelum puck muncul kembali
+            puck.HideAndRelaunchAfterDelay(0.9f);
         }
     }
 }

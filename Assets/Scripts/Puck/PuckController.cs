@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody2D))]
@@ -28,7 +29,14 @@ public class PuckController : MonoBehaviour
     public float escapeForce = 5f;
 
     private Rigidbody2D rb;
+    private SpriteRenderer spriteRenderer;
+    private TrailRenderer trailRenderer;
+    private ArcadeSfxManager sfxManager;
+    private GameJuiceController juiceController;
+
     private bool isStopped = false;
+    private bool isResetting = false;
+    private Coroutine relaunchCoroutine;
 
     private float horizontalTimer;
     private float stuckTimer;
@@ -38,18 +46,58 @@ public class PuckController : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        SetupTrail();
     }
 
     private void Start()
     {
+        sfxManager = FindObjectOfType<ArcadeSfxManager>();
+        juiceController = FindObjectOfType<GameJuiceController>();
         ResetAndLaunch();
         lastCheckedPosition = rb.position;
     }
 
+    public bool IsResetting()
+    {
+        return isResetting || isStopped;
+    }
+
+    public void HideAndRelaunchAfterDelay(float delay)
+    {
+        if (relaunchCoroutine != null)
+            StopCoroutine(relaunchCoroutine);
+        relaunchCoroutine = StartCoroutine(GoalResetRoutine(delay));
+    }
+
+    private IEnumerator GoalResetRoutine(float delay)
+    {
+        isResetting = true;
+        isStopped = true;
+
+        rb.velocity = Vector2.zero;
+        rb.angularVelocity = 0f;
+        rb.simulated = false;
+
+        if (spriteRenderer != null)
+            spriteRenderer.enabled = false;
+
+        if (trailRenderer != null)
+        {
+            trailRenderer.Clear();
+            trailRenderer.emitting = false;
+        }
+
+        yield return new WaitForSeconds(delay);
+
+        relaunchCoroutine = null;
+        ResetAndLaunch();
+    }
+
     public void ResetAndLaunch()
     {
+        isResetting = false;
         isStopped = false;
-        rb.simulated = true;
 
         rb.velocity = Vector2.zero;
         rb.angularVelocity = 0f;
@@ -68,7 +116,18 @@ public class PuckController : MonoBehaviour
 
         Vector2 spawnPosition = new Vector2(spawnX, spawnY);
 
+        transform.position = spawnPosition;
         rb.position = spawnPosition;
+        rb.simulated = true;
+
+        if (spriteRenderer != null)
+            spriteRenderer.enabled = true;
+
+        if (trailRenderer != null)
+        {
+            trailRenderer.Clear();
+            trailRenderer.emitting = true;
+        }
 
         float directionX = spawnOnPlayerSide ? 1f : -1f;
         float directionY = Random.Range(-0.5f, 0.5f);
@@ -88,6 +147,13 @@ public class PuckController : MonoBehaviour
 
     public void StopPuck()
     {
+        if (relaunchCoroutine != null)
+        {
+            StopCoroutine(relaunchCoroutine);
+            relaunchCoroutine = null;
+        }
+
+        isResetting = false;
         isStopped = true;
 
         rb.velocity = Vector2.zero;
@@ -95,7 +161,73 @@ public class PuckController : MonoBehaviour
 
         rb.simulated = false;
 
+        if (trailRenderer != null)
+        {
+            trailRenderer.Clear();
+            trailRenderer.emitting = false;
+        }
+
         Debug.Log("Permainan selesai. Puck benar-benar dihentikan.");
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        if (isStopped || isResetting)
+            return;
+
+        if (sfxManager == null)
+            sfxManager = FindObjectOfType<ArcadeSfxManager>();
+        if (juiceController == null)
+            juiceController = FindObjectOfType<GameJuiceController>();
+
+        float impactSpeed = collision.relativeVelocity.magnitude;
+        Vector2 hitPoint = collision.contactCount > 0 ? collision.GetContact(0).point : rb.position;
+
+        bool hitPaddle = collision.gameObject.GetComponent<HandTrackingReceiver>() != null ||
+                         collision.gameObject.GetComponent<HandTrackingReceiverP2>() != null ||
+                         collision.gameObject.GetComponent<AIController>() != null;
+
+        if (sfxManager != null)
+        {
+            if (hitPaddle)
+                sfxManager.PlayPaddleHit(impactSpeed);
+            else
+                sfxManager.PlayWallHit(impactSpeed);
+        }
+
+        if (juiceController != null && impactSpeed > 1.5f)
+            juiceController.SpawnHitSparks(hitPoint, impactSpeed);
+    }
+
+    private void SetupTrail()
+    {
+        trailRenderer = GetComponent<TrailRenderer>();
+        if (trailRenderer == null)
+            trailRenderer = gameObject.AddComponent<TrailRenderer>();
+
+        trailRenderer.time = 0.16f;
+        trailRenderer.startWidth = 0.28f;
+        trailRenderer.endWidth = 0.02f;
+        trailRenderer.minVertexDistance = 0.04f;
+        trailRenderer.sortingOrder = 3;
+
+        if (spriteRenderer != null && spriteRenderer.sharedMaterial != null)
+            trailRenderer.sharedMaterial = spriteRenderer.sharedMaterial;
+
+        Gradient grad = new Gradient();
+        grad.SetKeys(
+            new[]
+            {
+                new GradientColorKey(new Color(0.95f, 0.98f, 1f), 0f),
+                new GradientColorKey(new Color(0f, 0.90f, 1f), 1f)
+            },
+            new[]
+            {
+                new GradientAlphaKey(0.42f, 0f),
+                new GradientAlphaKey(0f, 1f)
+            }
+        );
+        trailRenderer.colorGradient = grad;
     }
 
     private void FixedUpdate()
